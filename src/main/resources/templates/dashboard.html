@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Início — Águas Ndimande</title>
+    <th:block th:replace="~{layout :: head-extra}"></th:block>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}"    class="alert alert-error"   th:text="${erro}"></div>
+
+    <h2 style="color:#00796b;margin-bottom:20px;">🏠 Painel Principal</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card green">
+            <h4>👥 Clientes Activos</h4>
+            <div class="value" th:text="${totalClientes}">0</div>
+            <div class="sub">clientes registados</div>
+        </div>
+        <div class="stat-card blue">
+            <h4>💰 Recebido este Mês</h4>
+            <div class="value" th:text="${#numbers.formatDecimal(recebidoMes,1,'COMMA',2,'POINT')} + ' MT'">0 MT</div>
+            <div class="sub">pagamentos do mês corrente</div>
+        </div>
+        <div class="stat-card red">
+            <h4>📋 Total em Dívida</h4>
+            <div class="value" th:text="${#numbers.formatDecimal(totalDivida,1,'COMMA',2,'POINT')} + ' MT'">0 MT</div>
+            <div class="sub">facturas por liquidar</div>
+        </div>
+        <div class="stat-card orange">
+            <h4>🧾 Facturas Pendentes</h4>
+            <div class="value" th:text="${facturasPendentes}">0</div>
+            <div class="sub">facturas por pagar</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>⚡ Acesso Rápido</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+            <a href="/clientes/novo"  class="btn btn-primary">📋 Novo Cliente</a>
+            <a href="/leituras"       class="btn btn-primary">📈 Registar Leitura</a>
+            <a href="/pagamentos"     class="btn btn-primary">💳 Registar Pagamento</a>
+            <a href="/facturas"       class="btn btn-primary">🧾 Ver Facturas</a>
+            <a href="/extrato"        class="btn btn-secondary">📊 Extrato</a>
+            <a sec:authorize="hasRole('ADMIN')" href="/usuarios" class="btn btn-secondary">⚙️ Utilizadores</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>ℹ️ Informação do Sistema</h2>
+        <p style="font-size:0.88rem;color:#555;line-height:1.8;">
+            🔄 <strong>Dia 1 de cada mês:</strong> Facturas mensais geradas automaticamente para todos os clientes.<br>
+            ⚠️ <strong>Dia 11 de cada mês:</strong> Multa de 20% aplicada automaticamente nas facturas em atraso.<br>
+            💡 <strong>Numeração da factura:</strong> formato <code>{mês}/{sequencial}</code> — ex.: <code>3/5</code> = Março, 5ª factura.
+        </p>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

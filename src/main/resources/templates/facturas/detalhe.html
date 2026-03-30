@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title th:text="'Factura ' + ${factura.numeroFactura} + ' — Águas Ndimande'">Factura</title>
+    <style>
+        /* Estilos gerais (fora de impressão) */
+        .no-print { }
+        .actions-bar {
+            display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;
+        }
+
+        /* ── Factura ── */
+        .fatura {
+            border: 2px solid #000;
+            max-width: 780px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px 32px;
+            font-family: Arial, sans-serif;
+        }
+        .fatura-header { text-align:center; border-bottom:2px solid #000; padding-bottom:16px; margin-bottom:20px; }
+        .fatura-title  { font-size:22px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+        .fatura-sub    { font-size:13px; color:#555; margin-top:4px; }
+
+        .info-grid {
+            display:grid; grid-template-columns:1fr 1fr 1fr;
+            gap:0; border:1px solid #000; margin-bottom:16px;
+        }
+        .info-cell {
+            padding:8px 10px; border-right:1px solid #000; border-bottom:1px solid #000;
+            font-size:13px;
+        }
+        .info-cell:last-child, .info-cell:nth-child(3n) { border-right:none; }
+        .info-cell label { font-weight:700; display:block; font-size:11px; color:#555; }
+        .info-cell span  { display:block; font-size:13px; border-bottom:1px dotted #aaa; padding-bottom:2px; }
+
+        .fatura table {
+            width:100%; border-collapse:collapse; font-size:13px; margin:16px 0;
+        }
+        .fatura table th {
+            background:#004d40; color:#fff; padding:8px 10px;
+            text-align:center; border:1px solid #000;
+        }
+        .fatura table td {
+            border:1px solid #000; padding:8px 10px; text-align:center;
+        }
+        .fatura table tr:last-child td { font-weight:700; }
+
+        .nota-pag {
+            background:#f9f9f9; border:1px solid #ddd; border-radius:6px;
+            padding:12px 14px; font-size:11.5px; line-height:1.8; margin:14px 0;
+        }
+        .condicoes {
+            font-size:11px; line-height:1.8; text-align:justify;
+            margin:12px 0; color:#333;
+        }
+        .assinatura { margin-top:30px; text-align:right; font-size:13px; }
+        .assin-linha { border-bottom:1px solid #000; width:280px; margin:40px 0 8px auto; }
+
+        .estado-badge {
+            display:inline-block; padding:4px 14px; border-radius:20px;
+            font-size:12px; font-weight:700;
+        }
+        .estado-pago    { background:#c8e6c9; color:#1b5e20; }
+        .estado-pendente{ background:#ffcdd2; color:#b71c1c; }
+
+        @media print {
+            body { background:#fff; padding:0; }
+            .no-print, nav, footer { display:none !important; }
+            .main-content { padding:0; margin:0; max-width:100%; }
+            .fatura { border:2px solid #000; max-width:100%; }
+        }
+    </style>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <!-- Barra de acções -->
+    <div class="actions-bar no-print">
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimir</button>
+        <a th:href="@{/facturas/{id}/pdf(id=${factura.id})}" class="btn btn-danger">📄 Exportar PDF</a>
+        <a th:href="@{/facturas/cliente/{id}(id=${factura.cliente.id})}"
+           class="btn btn-secondary">← Voltar</a>
+        <span th:class="${factura.pago} ? 'estado-badge estado-pago' : 'estado-badge estado-pendente'"
+              th:text="${factura.pago} ? '✅ PAGO' : '❌ PENDENTE'"
+              style="align-self:center;"></span>
+    </div>
+
+    <!-- ── FACTURA ── -->
+    <div class="fatura">
+        <div class="fatura-header">
+            <div class="fatura-title">ÁGUAS NDIMANDE</div>
+            <div class="fatura-sub">Factura de Água — Maputo</div>
+        </div>
+
+        <!-- Linha 1: Nome + nº factura -->
+        <div class="info-grid">
+            <div class="info-cell" style="grid-column:1/3;">
+                <label>Nome do Cliente</label>
+                <span th:text="${factura.cliente.nome}"></span>
+            </div>
+            <div class="info-cell">
+                <label>Factura nº</label>
+                <span th:text="${factura.numeroFactura}"></span>
+            </div>
+        </div>
+
+        <!-- Linha 2: Código + Mês/Ano + Contacto -->
+        <div class="info-grid">
+            <div class="info-cell">
+                <label>Código do Cliente</label>
+                <span th:text="${factura.cliente.codigoCliente}"></span>
+            </div>
+            <div class="info-cell">
+                <label>Mês de Referência</label>
+                <span th:text="${factura.nomeMes} + ' / ' + ${factura.anoReferencia}"></span>
+            </div>
+            <div class="info-cell">
+                <label>Data de Vencimento</label>
+                <span th:text="${factura.dataVencimento != null} ? ${#temporals.format(factura.dataVencimento,'dd/MM/yyyy')} : '—'"></span>
+            </div>
+        </div>
+
+        <!-- Linha 3: Contactos -->
+        <div class="info-grid">
+            <div class="info-cell">
+                <label>nº Sequência</label>
+                <span th:text="${factura.cliente.id}"></span>
+            </div>
+            <div class="info-cell" style="grid-column:2/4;">
+                <label>Números de Contacto</label>
+                <span>843882360 / 845527409</span>
+            </div>
+        </div>
+
+        <!-- Tabela de consumo / valores -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Nº</th>
+                    <th>Leit. Anterior</th>
+                    <th>Leit. Actual</th>
+                    <th>Consumo (m³)</th>
+                    <th>Valor Consumo</th>
+                    <th>Dívida Anterior</th>
+                    <th>Multa (20%)</th>
+                    <th>TOTAL</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td th:text="${factura.leitura != null} ? ${factura.leitura.leituraAnterior} : '—'"></td>
+                    <td th:text="${factura.leitura != null} ? ${factura.leitura.leituraAtual}    : '—'"></td>
+                    <td th:text="${factura.leitura != null} ? ${factura.leitura.consumo} + ' m³' : '—'"></td>
+                    <td th:text="${#numbers.formatDecimal(factura.valorConsumo,   1,'COMMA',2,'POINT')} + ' MT'"></td>
+                    <td th:text="${#numbers.formatDecimal(factura.dividaAnterior, 1,'COMMA',2,'POINT')} + ' MT'"
+                        th:style="${factura.dividaAnterior > 0} ? 'color:#e65100;' : ''"></td>
+                    <td th:text="${#numbers.formatDecimal(factura.multa,          1,'COMMA',2,'POINT')} + ' MT'"
+                        th:style="${factura.multa > 0} ? 'color:#c62828;font-weight:700;' : ''"></td>
+                    <td style="font-weight:700;font-size:14px;"
+                        th:text="${#numbers.formatDecimal(factura.valorTotal,     1,'COMMA',2,'POINT')} + ' MT'"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Nota de pagamento -->
+        <div class="nota-pag">
+            <strong>Nota:</strong> O Pagamento pode ser feito também via banco, conta móvel:
+            <strong>Banco BCI NIB</strong> 0008.0000.2174478210-1.80 /
+            <strong>BIM</strong> 102920396<br>
+            <strong>Por conta Móvel:</strong> 843882360.
+            Qualquer valor pago fora destas contas não será considerado.
+            Todos os clientes devem trazer os comprovativos ou enviar por
+            <u>WhatsApp</u> para o número <u>843882360</u> ou <u>845527409</u>.
+        </div>
+
+        <!-- Condições -->
+        <div class="condicoes">
+            <strong>Condições:</strong> O Cliente Deverá Pagar Mensalmente um Valor de 300 MTN por mês
+            mesmo quando <u>não</u> consome água. Nos 300 MTN o cliente tem direito a 6m³ de água
+            e depois do consumo mínimo o cliente passa a pagar 50 MTN por cada m³ adicional.
+            O consumo mensal deve ser pago entre os dias 20 do mês do consumo até ao dia 10 do mês posterior.
+            Não pagamento atempado vai implicar uma multa de 20% do valor.
+            A Água será fornecida das 6H–22H. Por favor poupe 500L para casos de emergência.
+        </div>
+
+        <!-- Assinatura -->
+        <div class="assinatura">
+            <p>Maputo, aos ___/___ / <span th:text="${factura.anoReferencia}"></span></p>
+            <div class="assin-linha"></div>
+            <p style="font-size:12px;color:#555;">Assinatura / Carimbo</p>
+        </div>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

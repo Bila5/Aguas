@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Registar Pagamento — Águas Ndimande</title>
+    <style>
+        .divida-box {
+            background:#fce4ec; border-left:5px solid #c62828;
+            border-radius:8px; padding:14px 18px; margin:14px 0;
+            display:flex; justify-content:space-between; align-items:center;
+        }
+        .divida-box .label { font-size:0.8rem; text-transform:uppercase; font-weight:700; color:#c62828; }
+        .divida-box .valor { font-size:1.5rem; font-weight:700; color:#b71c1c; }
+        .badge-atraso   { background:#ffcdd2; color:#c62828; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .badge-corrente { background:#e8f5e9; color:#2e7d32; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .pag-form { background:#f9f9f9; border:1px solid #ddd; border-radius:10px; padding:18px; margin-top:14px; }
+    </style>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}"    class="alert alert-error"   th:text="${erro}"></div>
+
+    <div class="card" style="max-width:620px;margin:0 auto;">
+        <h2>💳 Registar Pagamento</h2>
+
+        <!-- Busca -->
+        <form method="GET" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="form-group" style="margin:0;flex:1;min-width:200px;">
+                <label>Número do Contrato</label>
+                <input type="text" name="codigo" class="form-control"
+                       th:value="${codigo}" placeholder="Ex: NDM-001"
+                       style="text-transform:uppercase;" autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary">🔍 Buscar</button>
+        </form>
+
+        <!-- Resultado -->
+        <div th:if="${cliente != null}">
+
+            <!-- Info cliente -->
+            <div style="background:#e0f2f1;border-left:4px solid #00796b;padding:12px 16px;border-radius:8px;margin-top:14px;font-size:0.9rem;">
+                <strong th:text="${cliente.nome}"></strong> —
+                Contrato: <code th:text="${cliente.codigoCliente}"></code>
+            </div>
+
+            <!-- Total em dívida -->
+            <div class="divida-box" th:if="${totalDivida > 0}">
+                <div>
+                    <div class="label">Total em Dívida</div>
+                    <div style="font-size:0.78rem;color:#888;" th:text="${#lists.size(facturasPendentes)} + ' factura(s) por liquidar'"></div>
+                </div>
+                <div class="valor" th:text="${#numbers.formatDecimal(totalDivida,1,'COMMA',2,'POINT')} + ' MT'"></div>
+            </div>
+            <div th:if="${totalDivida <= 0}" class="alert alert-success">
+                ✅ Este cliente não possui dívidas pendentes.
+            </div>
+
+            <!-- Tabela de facturas pendentes -->
+            <div th:if="${!#lists.isEmpty(facturasPendentes)}">
+                <h3 style="color:#00796b;margin:14px 0 8px;font-size:0.95rem;">📋 Facturas Pendentes</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Factura nº</th><th>Mês</th><th>Consumo</th><th>Multa</th><th>Total (MT)</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="f : ${facturasPendentes}">
+                            <td data-label="Factura" th:text="${f.numeroFactura}"></td>
+                            <td data-label="Mês"     th:text="${f.nomeMes} + '/' + ${f.anoReferencia}"></td>
+                            <td data-label="Consumo" th:text="${#numbers.formatDecimal(f.valorConsumo,1,'COMMA',2,'POINT')} + ' MT'"></td>
+                            <td data-label="Multa"   th:text="${#numbers.formatDecimal(f.multa,1,'COMMA',2,'POINT')} + ' MT'"
+                                th:style="${f.multa > 0} ? 'color:#c62828;font-weight:700;' : ''"></td>
+                            <td data-label="Total"   th:text="${#numbers.formatDecimal(f.valorTotal,1,'COMMA',2,'POINT')} + ' MT'"
+                                style="font-weight:700;"></td>
+                            <td data-label="Estado">
+                                <span th:class="${f.anoReferencia < #dates.year(#dates.createNow()) || (f.anoReferencia == #dates.year(#dates.createNow()) && f.mesReferencia < #dates.month(#dates.createNow()))} ? 'badge-atraso' : 'badge-corrente'"
+                                      th:text="${f.anoReferencia < #dates.year(#dates.createNow()) || (f.anoReferencia == #dates.year(#dates.createNow()) && f.mesReferencia < #dates.month(#dates.createNow()))} ? 'Em atraso' : 'Corrente'">
+                                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Formulário pagamento -->
+                <div class="pag-form">
+                    <h3 style="font-size:0.95rem;margin-bottom:12px;">➕ Valor a Pagar</h3>
+                    <form method="POST" action="/pagamentos/registar">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <input type="hidden" name="clienteId" th:value="${cliente.id}">
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;">
+                            <div class="form-group" style="margin:0;">
+                                <label>Valor (MT) — máx. <span th:text="${#numbers.formatDecimal(totalDivida,1,'COMMA',2,'POINT')}"></span> MT</label>
+                                <input type="number" name="valorPago" class="form-control"
+                                       step="0.01" min="0.01"
+                                       th:max="${totalDivida}" required
+                                       placeholder="0.00">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Observação (opcional)</label>
+                                <input type="text" name="observacao" class="form-control"
+                                       placeholder="Ex: transferência BCI">
+                            </div>
+                        </div>
+                        <p style="font-size:0.8rem;color:#888;margin:8px 0;">
+                            O pagamento é distribuído pelas facturas mais antigas primeiro.
+                        </p>
+                        <button type="submit" class="btn btn-success btn-w100" style="margin-top:8px;">
+                            ✅ Registar Pagamento
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

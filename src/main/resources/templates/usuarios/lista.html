@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Gestão de Utilizadores — Águas Ndimande</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}"    class="alert alert-error"   th:text="${erro}"></div>
+
+    <!-- ── Criar novo utilizador ── -->
+    <div class="card">
+        <h2>➕ Criar Novo Utilizador</h2>
+        <form method="POST" action="/usuarios/criar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <div class="form-group" style="margin:0;">
+                <label>Nome de utilizador</label>
+                <input type="text" name="nomeUsuario" class="form-control" required placeholder="ex: joao.silva">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Senha (≥ 6 caracteres)</label>
+                <input type="password" name="senha" class="form-control" required minlength="6">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Nível de acesso</label>
+                <select name="nivel" class="form-control" required>
+                    <option th:each="n : ${niveis}" th:value="${n}" th:text="${n}"></option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary btn-w100">Criar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ── Lista de utilizadores ── -->
+    <div class="card">
+        <h2>👤 Utilizadores do Sistema</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nome de Utilizador</th>
+                        <th>Nível</th>
+                        <th>Estado</th>
+                        <th>Criado em</th>
+                        <th>Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u, stat : ${usuarios}">
+                    <td data-label="#" th:text="${stat.count}"></td>
+                    <td data-label="Utilizador">
+                        <strong th:text="${u.nomeUsuario}"></strong>
+                    </td>
+                    <td data-label="Nível">
+                        <span th:class="${u.nivel.name() == 'ADMIN'} ? 'badge badge-admin' : 'badge badge-operador'"
+                              th:text="${u.nivel}"></span>
+                    </td>
+                    <td data-label="Estado">
+                        <span th:class="${u.ativo} ? 'badge badge-ativo' : 'badge badge-inativo'"
+                              th:text="${u.ativo} ? 'Activo' : 'Inactivo'"></span>
+                    </td>
+                    <td data-label="Criado" th:text="${#temporals.format(u.criadoEm, 'dd/MM/yyyy')}"></td>
+                    <td data-label="Acções">
+                        <a th:href="@{/usuarios/editar/{id}(id=${u.id})}"
+                           class="btn btn-sm btn-secondary">✏️ Editar</a>
+
+                        <form th:action="@{/usuarios/toggle/{id}(id=${u.id})}"
+                              method="POST" style="display:inline;">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-sm"
+                                    th:class="${u.ativo} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'"
+                                    th:text="${u.ativo} ? '🔒 Desactivar' : '🔓 Activar'">
+                            </button>
+                        </form>
+
+                        <form th:action="@{/usuarios/eliminar/{id}(id=${u.id})}"
+                              method="POST" style="display:inline;"
+                              onsubmit="return confirm('Eliminar este utilizador?');">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️ Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="6" style="text-align:center;color:#999;">Nenhum utilizador encontrado.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

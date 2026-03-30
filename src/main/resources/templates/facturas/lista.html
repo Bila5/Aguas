@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Facturas do Cliente — Águas Ndimande</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div class="card">
+        <!-- Cabeçalho -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
+            <div>
+                <h2 style="margin:0;" th:text="'🧾 Facturas — ' + ${cliente.nome}"></h2>
+                <p style="color:#888;font-size:0.85rem;margin-top:4px;">
+                    Contrato: <code th:text="${cliente.codigoCliente}"></code>
+                </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div style="background:#fce4ec;border-left:4px solid #c62828;padding:10px 16px;border-radius:8px;">
+                    <div style="font-size:0.75rem;color:#c62828;font-weight:700;text-transform:uppercase;">Dívida Total</div>
+                    <div style="font-size:1.2rem;font-weight:700;color:#b71c1c;"
+                         th:text="${#numbers.formatDecimal(totalDivida,1,'COMMA',2,'POINT')} + ' MT'"></div>
+                </div>
+                <a href="/facturas" class="btn btn-secondary btn-sm" style="align-self:center;">← Voltar</a>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Factura nº</th>
+                        <th>Mês / Ano</th>
+                        <th>Consumo</th>
+                        <th>Dív. Anterior</th>
+                        <th>Multa</th>
+                        <th>Total (MT)</th>
+                        <th>Vencimento</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${facturas}">
+                    <td data-label="Factura">
+                        <strong th:text="${f.numeroFactura}"></strong>
+                    </td>
+                    <td data-label="Mês/Ano" th:text="${f.nomeMes} + ' ' + ${f.anoReferencia}"></td>
+                    <td data-label="Consumo" th:text="${#numbers.formatDecimal(f.valorConsumo,1,'COMMA',2,'POINT')} + ' MT'"></td>
+                    <td data-label="Dív. Ant."
+                        th:text="${#numbers.formatDecimal(f.dividaAnterior,1,'COMMA',2,'POINT')} + ' MT'"
+                        th:style="${f.dividaAnterior > 0} ? 'color:#e65100;' : ''"></td>
+                    <td data-label="Multa"
+                        th:text="${#numbers.formatDecimal(f.multa,1,'COMMA',2,'POINT')} + ' MT'"
+                        th:style="${f.multa > 0} ? 'color:#c62828;font-weight:700;' : 'color:#aaa;'"></td>
+                    <td data-label="Total" style="font-weight:700;"
+                        th:text="${#numbers.formatDecimal(f.valorTotal,1,'COMMA',2,'POINT')} + ' MT'"></td>
+                    <td data-label="Vencimento"
+                        th:text="${f.dataVencimento != null} ? ${#temporals.format(f.dataVencimento,'dd/MM/yyyy')} : '—'"></td>
+                    <td data-label="Estado">
+                        <span th:class="${f.pago} ? 'badge badge-success' : 'badge badge-danger'"
+                              th:text="${f.pago} ? '✅ Pago' : '❌ Pendente'"></span>
+                    </td>
+                    <td>
+                        <a th:href="@{/facturas/{id}(id=${f.id})}"
+                           class="btn btn-sm btn-secondary">👁 Ver</a>
+                        <a th:href="@{/facturas/{id}/pdf(id=${f.id})}"
+                           class="btn btn-sm btn-danger">📄 PDF</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(facturas)}">
+                    <td colspan="9" style="text-align:center;color:#999;padding:30px;">
+                        Nenhuma factura encontrada para este cliente.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

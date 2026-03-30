@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Extrato — Águas Ndimande</title>
+    <style>
+        .badge-liq    { background:#c8e6c9; color:#1b5e20; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .badge-parc   { background:#fff3e0; color:#e65100; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .badge-sdiv   { background:#e8f5e9; color:#2e7d32; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .badge-npag   { background:#ffcdd2; color:#b71c1c; border-radius:12px; padding:2px 10px; font-size:0.78rem; font-weight:700; }
+        .leit-mini    { font-size:0.8rem; line-height:1.9; color:#444; }
+        .leit-mini span { background:#e0f2f1; border-radius:4px; padding:1px 6px; margin:1px; display:inline-block; }
+        #pesquisaInput { max-width:360px; }
+    </style>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <h2 style="color:#00796b;margin-bottom:6px;">📊 Extrato do Período</h2>
+    <p style="color:#888;font-size:0.85rem;margin-bottom:18px;">
+        De <strong th:text="${#temporals.format(dataInicio,'dd/MM/yyyy')}"></strong>
+        até <strong th:text="${#temporals.format(dataFim,'dd/MM/yyyy')}"></strong>
+    </p>
+
+    <!-- Filtro -->
+    <div class="card" style="padding:16px 20px;">
+        <form method="GET" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="form-group" style="margin:0;">
+                <label>De</label>
+                <input type="date" name="inicio" class="form-control"
+                       th:value="${#temporals.format(dataInicio,'yyyy-MM-dd')}">
+            </div>
+            <div class="form-group" style="margin:0;">
+                <label>Até</label>
+                <input type="date" name="fim" class="form-control"
+                       th:value="${#temporals.format(dataFim,'yyyy-MM-dd')}">
+            </div>
+            <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
+        </form>
+    </div>
+
+    <!-- Cards de resumo -->
+    <div class="stats-grid">
+        <div class="stat-card green">
+            <h4>💰 Total Recebido</h4>
+            <div class="value" th:text="${#numbers.formatDecimal(totalRecebido,1,'COMMA',2,'POINT')} + ' MT'"></div>
+            <div class="sub">pagamentos no período</div>
+        </div>
+        <div class="stat-card red">
+            <h4>📋 Total em Dívida</h4>
+            <div class="value" th:text="${#numbers.formatDecimal(totalDivida,1,'COMMA',2,'POINT')} + ' MT'"></div>
+            <div class="sub">facturas por liquidar</div>
+        </div>
+        <div class="stat-card blue">
+            <h4>📊 Balanço</h4>
+            <div class="value"
+                 th:style="${balanco >= 0} ? 'color:#1b5e20;' : 'color:#b71c1c;'"
+                 th:text="${#numbers.formatDecimal(balanco,1,'COMMA',2,'POINT')} + ' MT'"></div>
+            <div class="sub">recebido − dívida total</div>
+        </div>
+        <div class="stat-card orange">
+            <h4>👥 Clientes</h4>
+            <div class="value" th:text="${totalClientes}"></div>
+            <div class="sub" th:text="${pagaram} + ' pagaram · ' + ${naoPagaram} + ' não pagaram'"></div>
+        </div>
+    </div>
+
+    <!-- Pagamentos do período -->
+    <div class="card">
+        <h2>💳 Pagamentos no Período</h2>
+        <div th:if="${!#lists.isEmpty(pagamentos)}" class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Cliente</th><th>Contrato</th><th>Valor Pago (MT)</th><th>Data / Hora</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${pagamentos}">
+                    <td data-label="Cliente"  th:text="${p.cliente.nome}"></td>
+                    <td data-label="Contrato"><code th:text="${p.cliente.codigoCliente}"></code></td>
+                    <td data-label="Valor"    th:text="${#numbers.formatDecimal(p.valorPago,1,'COMMA',2,'POINT')} + ' MT'"
+                        style="font-weight:700;color:#2e7d32;"></td>
+                    <td data-label="Data"     th:text="${#temporals.format(p.dataPagamento,'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${#lists.isEmpty(pagamentos)}" style="color:#999;font-style:italic;">
+            Nenhum pagamento registado neste período.
+        </p>
+    </div>
+
+    <!-- Estado geral de clientes -->
+    <div class="card">
+        <h2>👥 Estado Geral — Todos os Clientes</h2>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:0.82rem;">
+            <span style="background:#e3f2fd;color:#1565c0;border-radius:6px;padding:5px 12px;font-weight:700;">
+                Total: <span th:text="${totalClientes}"></span>
+            </span>
+            <span style="background:#e8f5e9;color:#2e7d32;border-radius:6px;padding:5px 12px;font-weight:700;">
+                ✅ Pagaram: <span th:text="${pagaram}"></span>
+            </span>
+            <span style="background:#fce4ec;color:#c62828;border-radius:6px;padding:5px 12px;font-weight:700;">
+                ❌ Não pagaram: <span th:text="${naoPagaram}"></span>
+            </span>
+        </div>
+
+        <input type="text" id="pesquisaInput" class="form-control"
+               placeholder="🔍 Filtrar por nome ou contrato..." style="margin-bottom:12px;">
+
+        <div class="table-wrap">
+            <table id="tabelaClientes">
+                <thead>
+                    <tr>
+                        <th>Cliente</th><th>Contrato</th>
+                        <th>Últimas Leituras</th>
+                        <th>Pago no Período</th>
+                        <th>Dívida Actual</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${estadoClientes}">
+                    <td data-label="Cliente"   th:text="${row['cliente'].nome}"></td>
+                    <td data-label="Contrato"><code th:text="${row['cliente'].codigoCliente}"></code></td>
+                    <td data-label="Leituras">
+                        <div class="leit-mini" th:if="${!#lists.isEmpty(row['leituras'])}">
+                            <div th:each="l : ${row['leituras']}">
+                                <strong th:text="${#temporals.format(l.dataLeitura,'dd/MM/yy')}"></strong>:
+                                <span th:text="${l.leituraAtual}"></span>
+                                <span th:text="'↑ ' + ${l.consumo} + ' m³'"></span>
+                                <span th:text="${#numbers.formatDecimal(l.valorConsumo,1,'COMMA',2,'POINT')} + ' MT'"></span>
+                            </div>
+                        </div>
+                        <span th:if="${#lists.isEmpty(row['leituras'])}"
+                              style="color:#aaa;font-style:italic;font-size:0.8rem;">Sem leituras</span>
+                    </td>
+                    <td data-label="Pago no Período">
+                        <span th:if="${row['pagoPeriodo'] > 0}"
+                              style="color:#2e7d32;font-weight:700;"
+                              th:text="${#numbers.formatDecimal(row['pagoPeriodo'],1,'COMMA',2,'POINT')} + ' MT'"></span>
+                        <span th:if="${row['pagoPeriodo'] <= 0}" style="color:#bbb;">—</span>
+                    </td>
+                    <td data-label="Dívida Actual">
+                        <span th:if="${row['divida'] > 0}"
+                              style="color:#c62828;font-weight:700;"
+                              th:text="${#numbers.formatDecimal(row['divida'],1,'COMMA',2,'POINT')} + ' MT'"></span>
+                        <span th:if="${row['divida'] <= 0}" style="color:#2e7d32;">0,00 MT</span>
+                    </td>
+                    <td data-label="Estado">
+                        <span th:switch="${row['estado']}">
+                            <span th:case="'LIQUIDADO'" class="badge-liq">✅ Liquidado</span>
+                            <span th:case="'PARCIAL'"   class="badge-parc">⚠️ Parcial</span>
+                            <span th:case="'SEM_DIVIDA'" class="badge-sdiv">✅ Sem dívida</span>
+                            <span th:case="*"           class="badge-npag">❌ Por pagar</span>
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.getElementById('pesquisaInput').addEventListener('input', function() {
+    const t = this.value.toLowerCase();
+    document.querySelectorAll('#tabelaClientes tbody tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none';
+    });
+});
+</script>
+
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

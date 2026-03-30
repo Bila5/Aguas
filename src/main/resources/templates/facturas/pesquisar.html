@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Facturas — Águas Ndimande</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div class="card">
+        <h2>🧾 Gerar / Ver Facturas</h2>
+
+        <form method="GET" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;">
+            <div class="form-group" style="margin:0;flex:1;min-width:220px;">
+                <label>Pesquisar cliente por nome ou código</label>
+                <input type="text" name="q" class="form-control"
+                       th:value="${pesquisa}" placeholder="Ex: João ou NDM-001" autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary">🔍 Pesquisar</button>
+            <a th:if="${pesquisa != null}" href="/facturas" class="btn btn-secondary">✕ Limpar</a>
+        </form>
+
+        <!-- Resultados -->
+        <div th:if="${clientes != null}">
+            <div th:if="${#lists.isEmpty(clientes)}"
+                 style="text-align:center;padding:30px;color:#999;">
+                Nenhum cliente encontrado para "<span th:text="${pesquisa}"></span>".
+            </div>
+
+            <div th:if="${!#lists.isEmpty(clientes)}" class="table-wrap">
+                <p style="color:#00796b;font-size:0.88rem;margin-bottom:10px;">
+                    <strong th:text="${#lists.size(clientes)}"></strong> cliente(s) encontrado(s)
+                </p>
+                <table>
+                    <thead>
+                        <tr><th>Nome</th><th>Código</th><th>Contacto</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${clientes}">
+                        <td data-label="Nome"    th:text="${c.nome}"></td>
+                        <td data-label="Código"><code th:text="${c.codigoCliente}"></code></td>
+                        <td data-label="Contacto" th:text="${c.contacto ?: '—'}"></td>
+                        <td>
+                            <a th:href="@{/facturas/cliente/{id}(id=${c.id})}"
+                               class="btn btn-primary btn-sm">🧾 Ver Facturas</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div th:if="${clientes == null}"
+             style="text-align:center;padding:40px 20px;background:#f9f9f9;border-radius:10px;border:2px dashed #ddd;">
+            <p style="color:#888;">💡 Digite o nome ou código do cliente para pesquisar</p>
+        </div>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>

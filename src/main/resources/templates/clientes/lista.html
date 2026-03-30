@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <title>Clientes — Águas Ndimande</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: navbar}"></th:block>
+<div class="main-content">
+
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}"    class="alert alert-error"   th:text="${erro}"></div>
+
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h2 style="margin:0;">👥 Clientes</h2>
+            <a href="/clientes/novo" class="btn btn-primary">➕ Novo Cliente</a>
+        </div>
+
+        <!-- Pesquisa -->
+        <form method="GET" style="display:flex;gap:10px;margin-bottom:18px;">
+            <input type="text" name="q" class="form-control"
+                   th:value="${pesquisa}"
+                   placeholder="Pesquisar por nome ou código..." style="max-width:360px;">
+            <button type="submit" class="btn btn-primary">🔍</button>
+            <a th:if="${pesquisa != null}" href="/clientes" class="btn btn-secondary">✕ Limpar</a>
+        </form>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nome</th>
+                        <th>Código / Contrato</th>
+                        <th>Contacto</th>
+                        <th>Documento</th>
+                        <th>Estado</th>
+                        <th>Acções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c, s : ${clientes}">
+                    <td data-label="#" th:text="${s.count}"></td>
+                    <td data-label="Nome"><strong th:text="${c.nome}"></strong></td>
+                    <td data-label="Código">
+                        <code th:text="${c.codigoCliente}"></code>
+                    </td>
+                    <td data-label="Contacto" th:text="${c.contacto ?: '—'}"></td>
+                    <td data-label="Documento" th:text="${c.documento ?: '—'}"></td>
+                    <td data-label="Estado">
+                        <span th:class="${c.ativo} ? 'badge badge-ativo' : 'badge badge-inativo'"
+                              th:text="${c.ativo} ? 'Activo' : 'Inactivo'"></span>
+                    </td>
+                    <td data-label="Acções" style="white-space:nowrap;">
+                        <a th:href="@{/facturas/cliente/{id}(id=${c.id})}"
+                           class="btn btn-sm btn-primary">🧾 Facturas</a>
+                        <a th:href="@{/clientes/editar/{id}(id=${c.id})}"
+                           class="btn btn-sm btn-secondary">✏️</a>
+                        <form th:action="@{/clientes/toggle/{id}(id=${c.id})}"
+                              method="POST" style="display:inline;">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-sm"
+                                    th:class="${c.ativo} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'"
+                                    th:text="${c.ativo} ? '🔒' : '🔓'">
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(clientes)}">
+                    <td colspan="7" style="text-align:center;color:#999;padding:30px;">
+                        Nenhum cliente encontrado.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<th:block th:replace="~{layout :: footer}"></th:block>
+</body>
+</html>
